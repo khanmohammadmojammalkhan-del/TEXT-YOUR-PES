@@ -9941,20 +9941,20 @@ window.trlCopy=function(k){const t=link(k);(navigator.clipboard?navigator.clipbo
 window.trlReview=function(k){
   const R=A.regs[k],b=$("trlRev-"+k);if(b.innerHTML){b.innerHTML="";return}
   const inp=(id,v)=>`<input class="trl-in" id="${id}" value="${esc(v)}" style="padding:5px 7px;font-size:12px;min-width:90px">`;
-  b.innerHTML=`<div style="margin-top:10px;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text)"><tr style="color:var(--text3);text-align:left"><th>#</th><th>Player</th><th>🆔 UID</th><th>📱 Device</th><th></th></tr>${(R.players||[]).map((p,i)=>`<tr style="border-top:1px solid var(--border)"><td>${i+1}</td><td>${esc(p.name)}</td><td>${inp("trlU-"+k+"-"+i,p.gameUid)}</td><td>${inp("trlD-"+k+"-"+i,p.deviceName)}</td><td style="white-space:nowrap">${p.uid===R.managerUid?"👔":""}${p.isStarter?"":" Sub"} <button type="button" title="এই প্লেয়ার বাদ দাও" onclick="trlAdminRemovePlayer('${k}',${i})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:13px;margin-left:4px">✖</button></td></tr>`).join("")}</table></div><button class="btn btn-gold" onclick="trlAdminSave('${k}')" style="margin-top:8px;padding:7px 14px;font-size:12px">💾 Save (শুধু Admin Device বদলাতে পারে)</button>`;
+  b.innerHTML=`<div style="margin-top:10px;overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;color:var(--text)"><tr style="color:var(--text3);text-align:left"><th>#</th><th>Player</th><th>🗑️</th><th>🆔 UID</th><th>📱 Device</th><th></th></tr>${(R.players||[]).map((p,i)=>`<tr style="border-top:1px solid var(--border)"><td>${i+1}</td><td>${esc(p.name)}</td><td><button type="button" title="ভুল প্লেয়ার বাদ দাও" onclick="trlAdminRemovePlayer('${k}',${i})" style="background:var(--card2);border:1px solid var(--red);color:var(--red);cursor:pointer;font-size:12px;padding:3px 8px;border-radius:8px;white-space:nowrap">🗑️ বাদ</button></td><td>${inp("trlU-"+k+"-"+i,p.gameUid)}</td><td>${inp("trlD-"+k+"-"+i,p.deviceName)}</td><td style="white-space:nowrap">${p.uid===R.managerUid?"👔":""}${p.isStarter?"":" Sub"}</td></tr>`).join("")}</table></div><button class="btn btn-gold" onclick="trlAdminSave('${k}')" style="margin-top:8px;padding:7px 14px;font-size:12px">💾 Save (শুধু Admin Device বদলাতে পারে)</button>`;
 };
 window.trlAdminRemovePlayer=async function(k,idx){
   const R=A.regs[k],L=A.links[k];if(!R||!R.players||!R.players[idx])return;
   const victim=R.players[idx];
   if(!confirm(`"${victim.name}"-কে এই টিম থেকে বাদ দেবে?`))return;
-  const ps=R.players.filter((_,i)=>i!==idx).map((p,i)=>({...p,isStarter:i<9}));
+  const ps=R.players.map((p,i)=>{const u=$("trlU-"+k+"-"+i),d=$("trlD-"+k+"-"+i);return u&&d?{...p,gameUid:u.value.trim(),deviceName:d.value.trim()}:p}).filter((_,i)=>i!==idx).map((p,i)=>({...p,isStarter:i<9}));
   const patch={players:ps,updatedAt:new Date().toISOString()};
   if(victim.uid===R.managerUid){patch.manager="";patch.managerUid="";}
   if(ps.length<11)patch.status="partial";
   try{
     await W("PATCH","/tournament/teamRegistrations/"+k+".json",patch);
     if(L&&L.teamId&&A.teams[L.teamId])await W("PUT","/tournament/teams/"+L.teamId+"/players.json",ps.map(p=>({uid:p.uid,name:p.name,gameUid:p.gameUid,deviceName:p.deviceName,isStarter:!!p.isStarter})));
-    await trlAdminLoad();
+    await trlAdminLoad();trlReview(k);
   }catch(e){alert("❌ "+e.message)}
 };
 window.trlAdminSave=async function(k){
